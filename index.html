@@ -159,6 +159,10 @@
     }
 
     .site-foot { color: var(--muted); font-size: 12px; text-align: center; padding: 8px 0 32px; }
+    @media (max-width: 600px) {
+      .site-foot { padding-left: 8px; padding-right: 8px; }
+      .site-foot span { display: block; }
+    }
 
     @media (max-width: 520px) {
       header { padding: 24px 0 18px; }
@@ -169,7 +173,10 @@
 </head>
 <body>
   <div class="wrap" id="app"></div>
-  <footer class="wrap site-foot">No cookies, no tracking. Hosted on GitHub Pages; recipes stored with Supabase (EU).</footer>
+  <footer class="wrap site-foot">
+    <span>No cookies, no tracking.</span>
+    <span>Hosted on GitHub Pages; recipes stored with Supabase (EU).</span>
+  </footer>
 
   <script src="assets/supabase-2.45.4.min.js"></script>
   <script>
