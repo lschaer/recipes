@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
   <title>Recipes</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23a8572c' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 22h48a24 24 0 0 1-48 0z'/%3E%3Cpath d='M24 56h16'/%3E%3C/svg%3E" />
   <style>
@@ -19,11 +21,14 @@
     }
 
     :root {
+      color-scheme: light dark;
       --bg: #fafaf8;
       --surface: #ffffff;
       --text: #1c1c1a;
-      --muted: #77756f;
+      --muted: #6b6963;
       --line: #e8e6e1;
+      --field: #8f8c85; /* input borders: 3:1 against the page */
+      --danger: #b3261e;
       --accent: #a8572c;
       --radius: 14px;
       --sans: "Inter", system-ui, -apple-system, sans-serif;
@@ -35,6 +40,8 @@
         --text: #ecebe7;
         --muted: #9a978f;
         --line: #2c2b28;
+        --field: #6e6b64;
+        --danger: #f2958c;
         --accent: #e0915f;
       }
     }
@@ -45,11 +52,16 @@
       color: var(--text);
       font: 15px/1.6 var(--sans);
       -webkit-font-smoothing: antialiased;
+      min-height: 100vh; min-height: 100dvh;
+      display: flex; flex-direction: column;
     }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     a { color: inherit; text-decoration: none; }
     button, input { font: inherit; color: inherit; }
 
-    .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+    .wrap { width: 100%; max-width: 960px; margin: 0 auto; padding: 0 16px; }
+    #app { flex: 1; }
 
     header {
       display: flex; align-items: center; justify-content: space-between;
@@ -59,13 +71,21 @@
     .brand:hover { color: var(--text); }
     .brand i { font-style: normal; color: var(--accent); }
 
+    /* Negative margin: a comfortable tap area without making the header taller. */
+    .sign-out {
+      background: none; border: 0; padding: 12px; margin: -12px -12px -12px 0;
+      color: var(--muted); font-size: 14px; line-height: 20px; cursor: pointer; transition: color .15s;
+    }
+    .sign-out:hover { color: var(--text); }
+
     /* Search */
     .search {
       width: 100%; padding: 12px 16px; margin-bottom: 28px;
-      background: var(--surface); border: 1px solid var(--line);
-      border-radius: 999px; outline: none;
+      font-size: 16px; /* below 16px, iOS zooms in on focus */
+      background: var(--surface); border: 1px solid var(--field);
+      border-radius: 999px;
     }
-    .search:focus { border-color: var(--muted); }
+    .search:focus-visible { outline-offset: 0; }
 
     /* Grid */
     .grid {
@@ -77,12 +97,12 @@
       display: flex; flex-direction: column; gap: 14px;
       background: var(--surface); border: 1px solid var(--line);
       border-radius: var(--radius); padding: 22px;
-      transition: border-color .15s, transform .15s;
+      transition: border-color .15s;
     }
-    .card:hover { border-color: var(--muted); transform: translateY(-2px); }
+    .card:hover { border-color: var(--muted); }
     .icon { width: 44px; height: 44px; color: var(--accent); }
     .icon img { width: 100%; height: 100%; display: block; }
-    .card h2 { font: 600 17px/1.3 var(--sans); letter-spacing: -0.01em; }
+    .card h2 { font: 600 17px/1.3 var(--sans); letter-spacing: -0.01em; overflow-wrap: anywhere; }
     .card p {
       color: var(--muted); font-size: 14px;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -91,55 +111,57 @@
     .empty { color: var(--muted); text-align: center; padding: 64px 0; }
 
     /* Detail */
-    .back { display: inline-block; color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+    .back { display: inline-block; color: var(--muted); font-size: 14px; padding: 10px 0; margin: -10px 0 18px; }
     .back:hover { color: var(--text); }
     .detail { max-width: 720px; padding-bottom: 80px; }
     .detail .icon { width: 64px; height: 64px; margin-bottom: 20px; }
-    .detail h1 { font: 600 clamp(28px, 5.5vw, 38px)/1.15 var(--sans); letter-spacing: -0.03em; }
-    .lede { color: var(--muted); font-size: 17px; margin-top: 12px; }
+    .detail .icon:empty { display: none; }
+    .detail h1 { font: 600 clamp(28px, 5.5vw, 38px)/1.15 var(--sans); letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; }
+    .lede { color: var(--muted); font-size: 17px; margin-top: 12px; max-width: 60ch; }
     .intro { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 40px; }
 
-    h3 { font: 600 18px/1.3 var(--sans); letter-spacing: -0.01em; margin-bottom: 16px; }
-    h4 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 22px 0 6px; }
+    .detail h2 { font: 600 18px/1.3 var(--sans); letter-spacing: -0.01em; margin-bottom: 16px; }
+    .detail h3 { font-size: 14px; font-weight: 600; color: var(--muted); margin: 24px 0 4px; }
     section + section { margin-top: 44px; }
 
-    .ingredients { list-style: none; }
+    /* Ingredients and method are read from the worktop, so they are larger than the rest. */
+    .ingredients { list-style: none; font-size: 16px; }
     .ingredients li {
       display: grid; grid-template-columns: 96px 1fr; gap: 12px;
       padding: 9px 0; border-bottom: 1px solid var(--line);
     }
-    .qty { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .qty { font-weight: 500; font-variant-numeric: tabular-nums; }
     .note { color: var(--muted); }
 
-    .steps { list-style: none; counter-reset: s; }
+    .steps { list-style: none; counter-reset: s; font-size: 17px; max-width: 62ch; }
     .steps li {
       counter-increment: s; position: relative;
       padding: 0 0 18px 32px;
     }
     .steps li::before {
       content: counter(s); position: absolute; left: 0; top: 0;
-      font: 500 15px/1.6 var(--sans); color: var(--accent); font-variant-numeric: tabular-nums;
+      font: 500 17px/1.6 var(--sans); color: var(--accent); font-variant-numeric: tabular-nums;
     }
-    .notes { color: var(--muted); white-space: pre-line; }
+    .notes { color: var(--muted); white-space: pre-line; max-width: 68ch; }
     .link { color: var(--accent); font-size: 14px; word-break: break-all; }
     .link:hover { text-decoration: underline; }
 
     /* Add to notes */
     .pill {
-      display: inline-block; padding: 8px 16px;
+      display: inline-block; padding: 10px 16px;
       background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
       font-size: 14px; transition: border-color .15s;
     }
     .pill:hover { border-color: var(--muted); }
     .shop-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-    .shop-head h3 { margin: 0; }
-    .text-btn { background: none; border: 0; padding: 0; color: var(--accent); font-size: 14px; cursor: pointer; }
+    .detail .shop-head h2 { margin: 0; }
+    .text-btn { background: none; border: 0; padding: 10px 0; color: var(--accent); font-size: 14px; cursor: pointer; }
     .ingredients li.pick { display: block; padding: 0; }
     .pick label {
       display: grid; grid-template-columns: 18px 96px 1fr; gap: 12px; align-items: start;
-      padding: 9px 0; cursor: pointer;
+      padding: 11px 0; cursor: pointer;
     }
-    .pick input { width: 16px; height: 16px; margin-top: 4px; accent-color: var(--accent); cursor: pointer; }
+    .pick input { width: 18px; height: 18px; margin-top: 4px; accent-color: var(--accent); cursor: pointer; }
     .shop-actions {
       position: sticky; bottom: 0; margin-top: 32px;
       padding: 16px 0 calc(16px + env(safe-area-inset-bottom));
@@ -155,7 +177,7 @@
     .fallback {
       display: block; width: 100%; min-height: 180px; margin-top: 24px; padding: 14px 16px;
       background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-      font: inherit; color: inherit; resize: vertical; outline: none;
+      font: inherit; color: inherit; resize: vertical;
     }
 
     .site-foot { color: var(--muted); font-size: 12px; text-align: center; padding: 8px 0 32px; }
@@ -163,6 +185,8 @@
       .site-foot { padding-left: 8px; padding-right: 8px; }
       .site-foot span { display: block; }
     }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
     @media (max-width: 520px) {
       header { padding: 24px 0 18px; }
@@ -174,18 +198,19 @@
 <body>
   <div class="wrap" id="app"></div>
   <footer class="wrap site-foot">
-    <span>No cookies, no tracking.</span>
+    <span>No tracking. Login uses a session stored in your browser.</span>
     <span>Hosted on GitHub Pages; recipes stored with Supabase (EU).</span>
   </footer>
 
-  <script src="assets/supabase-2.45.4.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth.js"></script>
   <script>
-    const SUPABASE_URL = "https://ysrvbbecbqwiuthphnfk.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_8dt1fN6NAxlA3YvqjWqkxg_NeKhxay7";
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
-
     const app = document.getElementById("app");
-    let recipes = null;
+    // Everything loaded for the signed-in user. Replaced on sign-out, so a request
+    // that is still running can't put recipes back.
+    const emptyCache = () => ({ recipes: null, current: null }); // current: last recipe opened, so the notes screen doesn't refetch it
+    let cache = emptyCache();
+    let view = 0; // goes up with every screen change; a slow load checks it before drawing
     let query = "";
 
     // ---------- helpers ----------
@@ -221,7 +246,7 @@
         if (idx === 0 || i.section !== section) {
           if (idx) html += "</ul>";
           section = i.section;
-          html += (section ? `<h4>${esc(section)}</h4>` : "") + `<ul class="ingredients">`;
+          html += (section ? `<h3>${esc(section)}</h3>` : "") + `<ul class="ingredients">`;
         }
         html += row(i, idx);
       });
@@ -229,26 +254,49 @@
     }
 
     const qtyText = (i) => [i.amount != null ? fmtAmount(Number(i.amount)) : "", i.unit].filter(Boolean).join(" ");
-    const nameHtml = (i) => `${esc(i.name)}${i.note ? ` <span class="note">— ${esc(i.note)}</span>` : ""}`;
+    const nameHtml = (i) => `${esc(i.name)}${i.note ? ` <span class="note">(${esc(i.note)})</span>` : ""}`;
 
     // One shopping-list line: "<amount> <unit> <name> (<note>)", skipping empty parts.
     const listLine = (i) =>
       [i.amount != null ? fmtAmount(Number(i.amount), "") : "", i.unit, i.name]
         .map((p) => String(p ?? "").trim()).filter(Boolean).join(" ") + (i.note ? ` (${i.note.trim()})` : "");
 
-    let current = null; // last recipe loaded, so the notes screen doesn't refetch it
     async function loadRecipe(id) {
-      if (current?.id === id) return current;
-      const { data, error } = await db
+      const store = cache;
+      if (store.current?.id === id) return store.current;
+      const { data, error, status } = await window.sb
         .from("recipes")
         .select("id,title,description,notes,icon_svg, recipe_ingredients(*), recipe_steps(*)")
         .eq("id", id)
         .maybeSingle();
-      if (error) throw error;
+      if (error) throw loadError(error, status);
       if (!data) throw new Error("Recipe not found.");
       data.recipe_ingredients.sort((a, b) => a.position - b.position);
       data.recipe_steps.sort((a, b) => a.position - b.position);
-      return (current = data);
+      return (store.current = data);
+    }
+
+    // Turns a failed request into a message for the page.
+    function loadError(error, status) {
+      const expired = status === 401 || /^PGRST30[1-3]$/.test(error.code);
+      const e = new Error(
+        expired ? "Your session has expired. Please sign in again."
+        : status === 403 ? "Your account doesn't have access to the recipes."
+        : !status ? "Couldn't load the recipes. Check your connection and try again."
+        : `Couldn't load the recipes (error ${error.code || status}). Please try again.`);
+      e.expired = expired;
+      e.retry = !expired;
+      return e;
+    }
+
+    function showError(e, back) {
+      app.querySelector(".empty").innerHTML = `
+        <p role="alert">${esc(e.message)}</p>
+        ${e.expired ? `<button class="text-btn" type="button" data-sign-out>Sign in again</button>` : ""}
+        ${e.retry ? `<button class="text-btn" type="button" id="retry">Try again</button>` : ""}
+        ${back && !e.expired ? `<a class="link" href="#">Back</a>` : ""}`;
+      const retry = document.getElementById("retry");
+      if (retry) retry.onclick = route;
     }
 
     // ---------- views ----------
@@ -256,28 +304,32 @@
       return `
         <header>
           <a class="brand" href="#">recipes<i>.</i></a>
+          <button class="sign-out" type="button" data-sign-out>Sign out</button>
         </header>`;
     }
 
     async function loadRecipes() {
-      if (recipes) return recipes;
-      const { data, error } = await db
+      const store = cache;
+      if (store.recipes) return store.recipes;
+      const { data, error, status } = await window.sb
         .from("recipes")
         .select("id,title,description,icon_svg,created_at")
         .eq("status", "processed")
         .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (recipes = data);
+      if (error) throw loadError(error, status);
+      return (store.recipes = data);
     }
 
     async function renderList() {
+      const mine = ++view;
       app.innerHTML = header() + `<div class="empty">Loading…</div>`;
       let list;
       try { list = await loadRecipes(); }
-      catch (e) { app.querySelector(".empty").textContent = e.message; return; }
+      catch (e) { if (mine === view) showError(e); return; }
+      if (mine !== view) return;
 
       app.innerHTML = header() + `
-        <input class="search" id="q" type="search" placeholder="Search recipes" value="${esc(query)}" />
+        <input class="search" id="q" type="search" aria-label="Search recipes" placeholder="Search recipes" value="${esc(query)}" />
         <div class="grid" id="grid"></div>`;
 
       const grid = document.getElementById("grid");
@@ -300,14 +352,14 @@
     }
 
     async function renderDetail(id) {
+      const mine = ++view;
       app.innerHTML = header() + `<div class="empty">Loading…</div>`;
       let r;
       try { r = await loadRecipe(id); }
-      catch (e) {
-        app.querySelector(".empty").innerHTML = `${esc(e.message)} <a class="link" href="#">Back</a>`;
-        return;
-      }
+      catch (e) { if (mine === view) showError(e, true); return; }
+      if (mine !== view) return;
 
+      setTitle(r.title);
       const ingredients = r.recipe_ingredients;
       const steps = r.recipe_steps;
       // Notes may record where a recipe came from ("Source: …"); keep that off the site.
@@ -321,25 +373,25 @@
             <h1>${esc(r.title || "Untitled")}</h1>
             ${r.description ? `<p class="lede">${esc(r.description)}</p>` : ""}
           </div>
-          ${ingredients.length ? `<section><div class="shop-head"><h3>Ingredients</h3><a class="pill" href="#/r/${r.id}/shop">Add to notes</a></div>${ingredientGroups(ingredients, (i) =>
+          ${ingredients.length ? `<section><div class="shop-head"><h2>Ingredients</h2><a class="pill" href="#/r/${r.id}/shop">Add to notes</a></div>${ingredientGroups(ingredients, (i) =>
             `<li><span class="qty">${esc(qtyText(i))}</span><span>${nameHtml(i)}</span></li>`)}</section>` : ""}
-          ${steps.length ? `<section><h3>Method</h3><ol class="steps">${steps.map((s) => `<li>${esc(s.instruction)}</li>`).join("")}</ol></section>` : ""}
-          ${notes ? `<section><h3>Notes</h3><p class="notes">${esc(notes)}</p></section>` : ""}
+          ${steps.length ? `<section><h2>Method</h2><ol class="steps">${steps.map((s) => `<li>${esc(s.instruction)}</li>`).join("")}</ol></section>` : ""}
+          ${notes ? `<section><h2>Notes</h2><p class="notes">${esc(notes)}</p></section>` : ""}
         </article>`;
       window.scrollTo(0, 0);
     }
 
     // "What are you missing?" — tick ingredients, then share the list (e.g. to Apple Notes).
     async function renderShop(id) {
+      const mine = ++view;
       app.innerHTML = header() + `<div class="empty">Loading…</div>`;
       let r;
       try { r = await loadRecipe(id); }
-      catch (e) {
-        app.querySelector(".empty").innerHTML = `${esc(e.message)} <a class="link" href="#">Back</a>`;
-        return;
-      }
+      catch (e) { if (mine === view) showError(e, true); return; }
+      if (mine !== view) return;
       const ingredients = r.recipe_ingredients;
       const title = r.title || "Untitled";
+      setTitle(`Shopping list: ${title}`);
 
       app.innerHTML = header() + `
         <article class="detail">
@@ -349,7 +401,7 @@
             <p class="lede">Tick what you need to buy.</p>
           </div>
           <div class="shop-head">
-            <h3>Ingredients</h3>
+            <h2>Ingredients</h2>
             <button class="text-btn" id="toggle" type="button">Select all</button>
           </div>
           ${ingredientGroups(ingredients, (i, idx) => `
@@ -416,15 +468,33 @@
       };
     }
 
+    const setTitle = (name) => { document.title = name ? `${name} – Recipes` : "Recipes"; };
+
     // ---------- routing ----------
     function route() {
+      setTitle();
       const m = location.hash.match(/^#\/r\/([\w-]+)(\/shop)?$/);
       if (!m) return renderList();
       m[2] ? renderShop(m[1]) : renderDetail(m[1]);
     }
 
-    window.addEventListener("hashchange", route);
-    route();
+    // ---------- login (see auth.js) ----------
+    // Nothing is loaded or drawn before "authready".
+    let signedIn = false;
+    window.addEventListener("authready", () => {
+      signedIn = true;
+      cache = emptyCache();
+      route();
+    });
+    window.addEventListener("authlocked", () => {
+      signedIn = false;
+      view++;
+      cache = emptyCache();
+      query = "";
+      app.innerHTML = "";
+      setTitle();
+    });
+    window.addEventListener("hashchange", () => { if (signedIn) route(); });
   </script>
 </body>
 </html>
